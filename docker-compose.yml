@@ -1,0 +1,27 @@
+# Starts the frontend and backend. The database is Neon (cloud PostgreSQL) — no local Postgres container.
+# Setup:  cp backend/.env.example backend/.env   (set DATABASE_URL and JWT_SECRET_KEY)
+#         cp frontend/.env.example frontend/.env
+# Run:    docker compose up --build
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env            # secrets stay out of the image and out of this file
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
+    # NEXT_PUBLIC_* values are read from frontend/.env during the image build (public values only).
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

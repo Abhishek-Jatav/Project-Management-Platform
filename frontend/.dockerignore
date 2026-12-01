@@ -1,0 +1,4 @@
+node_modules
+.next
+# .env holds PUBLIC NEXT_PUBLIC_* values only and is needed at build time
+.env.local
