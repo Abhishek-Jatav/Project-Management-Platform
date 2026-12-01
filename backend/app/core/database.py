@@ -13,7 +13,16 @@ class Base(DeclarativeBase):
     pass
 
 
-def _build_engine() -> Engine:
+def _build_engine():
+    url = settings.DATABASE_URL  # keep whatever line you already have that sets `url`
+
+    # Make Render/Neon URLs work with the psycopg (v3) driver
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    return create_engine(url, pool_pre_ping=True, pool_recycle=300)
     url = get_settings().DATABASE_URL
     if url.startswith("sqlite"):
         # Used only by the automated test-suite (isolated, in-memory).
