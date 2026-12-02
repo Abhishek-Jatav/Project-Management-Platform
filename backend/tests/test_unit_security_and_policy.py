@@ -149,3 +149,14 @@ def test_completion_requires_assignee_title_and_member_assignee():
     assert completion_problems(title="  ", assignee_id=m.id, project=p)
     assert completion_problems(title="x", assignee_id=m.id, project=None)
     assert completion_problems(title="x", assignee_id=outsider.id, project=p)
+
+
+@pytest.mark.parametrize("given", [
+    "postgresql://u:p@ep-x-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+    "postgres://u:p@host/db",
+    "postgresql+psycopg://u:p@host/db",
+])
+def test_settings_normalizes_postgres_url_to_psycopg3(given):
+    url = _settings(DATABASE_URL=given).DATABASE_URL
+    assert url.startswith("postgresql+psycopg://")
+    assert url.endswith(given.split("://", 1)[1])

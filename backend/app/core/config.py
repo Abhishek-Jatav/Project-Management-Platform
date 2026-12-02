@@ -19,6 +19,17 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str
     LOG_LEVEL: str = "INFO"
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, v: str) -> str:
+        """Accept the URL exactly as Neon shows it (postgresql://...) and select the Psycopg 3 driver."""
+        if isinstance(v, str):
+            v = v.strip()
+            for prefix in ("postgresql://", "postgres://"):
+                if v.startswith(prefix):
+                    return "postgresql+psycopg://" + v[len(prefix):]
+        return v
+
     @field_validator("JWT_ALGORITHM")
     @classmethod
     def _algorithm_allowed(cls, v: str) -> str:

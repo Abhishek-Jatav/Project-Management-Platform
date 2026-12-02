@@ -72,3 +72,5 @@ The browser loads the Next.js app and sends API requests to `NEXT_PUBLIC_API_BAS
 
 Startup validation (implemented in `backend/app/core/config.py`): `APP_ENV` must be `development|test|production`; `JWT_SECRET_KEY` ≥ 16 chars; `JWT_ALGORITHM` ∈ HS256/384/512; `ACCESS_TOKEN_EXPIRE_MINUTES` 1–1440; `CORS_ORIGINS` explicit http(s) origins, no wildcard.
 `NEXT_PUBLIC_API_BASE_URL` is baked into the frontend bundle **at build time** (Next.js reads `frontend/.env` while building, including inside Docker); rebuild the frontend image if it changes. `RUN_MIGRATIONS_ON_START` lives in `backend/.env`.
+
+Note (as built): `DATABASE_URL` may be given as `postgresql://…` or `postgres://…` (as Neon displays it); the settings loader rewrites the scheme to `postgresql+psycopg://`. The engine disables server-side prepared statements (`prepare_threshold=None`) so Neon's PgBouncer-pooled hosts work.

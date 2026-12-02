@@ -29,7 +29,7 @@ backend/.env.example   frontend/.env.example   (separate env files; copy each to
    cp frontend/.env.example frontend/.env
    ```
    Then edit **`backend/.env`**:
-   - `DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST/DBNAME?sslmode=require`
+   - `DATABASE_URL` — paste your Neon connection string as shown in the Neon console (`postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require`); the app switches it to the Psycopg 3 driver automatically. Pooled (`-pooler`) hosts are supported. URL-encode special characters in the password (`@` → `%40`).
    - `JWT_SECRET_KEY` (e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"`)
 
    `frontend/.env` only holds the public `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000/api/v1`).
@@ -54,12 +54,18 @@ npm run dev                                 # http://localhost:3000
 
 ## Tests
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest      # 93 tests, isolated in-memory DB
+cd backend && pip install -r requirements-dev.txt && pytest      # 96 tests, isolated in-memory DB
 # Optional: run the same suite on PostgreSQL (use a DISPOSABLE db whose name contains "test"; tables are dropped between tests)
 TEST_DATABASE_URL=postgresql+psycopg://USER:PASS@HOST/mydb_test pytest
 cd frontend && npm run lint && npm run typecheck && npm run build
 ```
 Coverage: auth & JWT (invalid/expired/forged/`alg=none`), every PBAC branch (unit + API), project/task CRUD, membership rules, completion rule, search/filter/pagination, dashboard scoping, mass-assignment, safe error responses, CORS, settings validation.
+
+## Smoke test (run against any running instance, e.g. your Neon-backed one)
+```bash
+cd backend && python scripts/smoke_test.py http://localhost:8000
+```
+Walks through 43 checks: register/login, project + members, task create/assign/status changes/completion rule, PBAC denials, search/filter/pagination, dashboard, member removal and project deletion. It prints PASS/FAIL per step and creates throw-away `@example.com` users.
 
 ## Environment variables
 See `backend/.env.example`, `frontend/.env.example` and `docs/env.md`. Backend (`backend/.env`): `APP_ENV, APP_NAME, API_V1_PREFIX, DATABASE_URL, JWT_SECRET_KEY, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, CORS_ORIGINS, LOG_LEVEL, RUN_MIGRATIONS_ON_START`. Frontend (`frontend/.env`): `NEXT_PUBLIC_API_BASE_URL` (public, build-time; rebuild the image after changing it). The backend refuses to start with missing/invalid configuration.
@@ -102,5 +108,5 @@ Denials → `403`; missing resources → `404`; unauthenticated → `401`; dupli
 - Not implemented (out of scope / bonus): drag-and-drop board, configurable policies, Redis, WebSockets, rate limiting, refresh tokens.
 
 ## Verification status
-Verified in the authoring environment: all 93 backend tests on **both SQLite and a real PostgreSQL 16**; Alembic upgrade/downgrade/drift check on **both**; the container entrypoint flow (migrate → serve → `/health`) on PostgreSQL in `production` mode; fail-fast config validation; frontend lint, typecheck, production build and a clean `npm ci` install; and a live smoke test (register → login → project → task → dashboard, CORS, frontend pages).
+Verified in the authoring environment: all 96 backend tests on **both SQLite and a real PostgreSQL 16**; Alembic upgrade/downgrade/drift check on **both**; the container entrypoint flow (migrate → serve → `/health`) on PostgreSQL in `production` mode; fail-fast config validation; frontend lint, typecheck, production build and a clean `npm ci` install; and a live smoke test (register → login → project → task → dashboard, CORS, frontend pages).
 **Not verified here:** `docker compose up --build` itself (no Docker daemon in the authoring sandbox), connectivity to *your* Neon database, and the UI in a real browser (no browser automation was available; UI correctness is covered by typecheck/build and the API tests). Please run `docker compose up --build` once with your Neon credentials and click through register → project → task before submitting.

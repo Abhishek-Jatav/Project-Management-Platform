@@ -121,3 +121,6 @@ The assignment is ready for submission when:
 - Tests use an **isolated in-memory SQLite database** configured in `tests/conftest.py` (never Neon). The models use portable types (`Uuid`, `DateTime`, `String` + CHECK constraints) and foreign keys are enforced via `PRAGMA foreign_keys=ON`. The identical suite was also run against a real PostgreSQL 16 server by setting `TEST_DATABASE_URL=postgresql+psycopg://…/<name containing "test">` (a guard in `conftest.py` refuses any other database name because tables are dropped between tests). Neon-specific behaviour (TLS, pooled endpoints) is not covered; use a dedicated Neon test branch for that.
 - Alembic was verified on SQLite and PostgreSQL 16 (`upgrade head`, `downgrade base`, `upgrade head`, and `alembic check` reports no drift between models and migration).
 - Frontend: `npm run lint`, `npm run typecheck` and `npm run build` pass; there is no automated UI test framework (manual workflow checks per section 2).
+
+## 12. Smoke test script (as built)
+`backend/scripts/smoke_test.py <base-url>` runs 43 end-to-end checks against a live API (including a member self-assigning, changing status and completing a task) and exits non-zero on any failure. Use it to verify a Neon-backed deployment.
